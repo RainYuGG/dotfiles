@@ -1,228 +1,44 @@
 # dotfiles
 
-個人現代化跨平台終端開發環境設定，支援 **Ubuntu (Linux)** 與 **macOS (Darwin)**。
+跨平台終端開發環境自動化設定（支援 **Ubuntu 22.04+** 與 **macOS**），透過單一腳本 [`init.sh`](init.sh) 一鍵完成套件安裝、設定檔部署與機密防護。
 
-整合 **Zsh**、**Powerlevel10k**、**Tmux**、**Neovim**、**Git Delta**、**fzf**、**OpenCode (AI Agent)**、**OS 安全憑證庫**、**Gitleaks 防護** 與 **Kubernetes** 工具鏈，透過單一腳本自動化完成所有套件安裝、符號連結（Symlink）與環境設定。
+## 主要功能
 
----
+- **Shell 與終端工具**：Zsh + Oh My Zsh + Powerlevel10k，整合 `fzf`、`zoxide`、`ripgrep`、`fd`、`bat`，自動處理 Ubuntu／macOS 指令差異。
+- **多工與視窗管理**：Tmux（TPM）、Herdr 與 Orca IDE，提供一致的 Pane 分割與跨 Neovim 導航操作。
+- **編輯器（Neovim）**：Lazy.nvim 管理外掛，內建 Mason + LSP、自動補全、程式碼格式化、診斷面板、摺疊（`nvim-ufo`）與檔案樹。
+- **AI Coding Agents**：自動化安裝與配置 **OpenCode**、**Oh My Pi (`omp`)** 與 **OpenAI Codex CLI (`codex`)**，集中管理模型設定、Zsh 自動補全與全域指令（含 CodeGraph MCP）。
+- **Git 與 Kubernetes**：整合 Git Delta 差異檢視、GitHub CLI (`gh`)、`kubectl` 自動補全，以及基於 `fzf` 的分支切換（`gco`）與 Pod 互動操作（`kgp` / `kpod` / `kcp`）。
+- **機密防外洩機制**：
+  - **Git Clean Filter 自動脫敏**：本機於 `.zshrc` 填寫的 API Key（`LOCAL_SERVER_API_KEY`、`CODEX_SUB2API_API_KEY`）在 commit 時自動清空，不進入版本庫。
+  - **全域 Pre-Commit + Gitleaks**：透過全域 Git Hook 與 Gitleaks 掃描暫存區，攔截未脫敏的金鑰與高熵憑證。
 
-## 核心功能與特色
+## 快速開始
 
-* **Shell 環境**：
-  * 使用 **Zsh** + **Oh My Zsh**，搭配 **Powerlevel10k** 終端主題與 Instant Prompt 極速啟動。
-  * 採用 **fzf** 官方標準整合（`source <(fzf --zsh)>`），提供模糊搜尋、歷史紀錄搜尋與補全。
-  * 針對 **Ubuntu** 與 **macOS** 自動適配相應指令（如 `batcat`/`bat`、`fdfind`/`fd`、`xclip`/`pbcopy`）。
-* **終端多工**：
-  * **Tmux** 預設設定，整合 **TPM (Tmux Plugin Manager)** 進行外掛管理與自動安裝。
-  * **Herdr** 與 Tmux 並存，支援 Neovim split 與 Herdr pane 間的統一導航。
-* **程式編輯**：
-  * **Neovim** (0.11+) 現代化開發環境，採用 **Lazy.nvim** 外掛管理。
-  * 整合 **Mason + LSP**、**nvim-cmp** 代碼補全、**Which-Key (v3)**、**Neo-tree** 與快速檔案切換。
-* **AI 終端 Agent (OpenCode, OmO, Oh My Pi & Codex CLI)**：
-  * 內建 **OpenCode** (`opencode-ai`)、**Oh My OpenAgent** (`omo-ai`)、**Oh My Pi** (`@oh-my-pi/pi-coding-agent`，指令 `omp`，提供 `pi` 快捷別名) 與 **OpenAI Codex CLI** (`@openai/codex`，指令 `codex`)。
-  * 核心設定檔脫敏保存於倉庫（`opencode.jsonc`、`.config/omp/agent/` 與 `.codex/`），API 金鑰皆透過環境變數（`LOCAL_SERVER_API_KEY`、`CODEX_SUB2API_API_KEY`）注入。
-* **安全憑證與機密防護 (Secret Management & Leak Prevention)**：
-  * **Git Clean Filter 自動脫敏**：本機可直接於 `.zshrc` 設定 `LOCAL_SERVER_API_KEY` 與 `CODEX_SUB2API_API_KEY`，透過 `.gitattributes` 與 Git Clean Filter，在 commit 時自動過濾為空字串，Repo 永遠保持純淨。
-  * **全域 Pre-Commit 攔截**：透過 Git 全域 `core.hooksPath` 自動設定 Hook，若暂存區內含未脫敏的 API Key 或敏感 Token，**直接阻止 Commit**。
-  * **全域 Gitleaks 掃描**：整合 Gitleaks 即時掃描高熵憑證。
-  * **全域忽略規則**：自動忽略 `.omo`、`.omp`、`.codex`、`*.local` 與 `.env*` 檔案。
-* **Git 增強**：
-  * 整合 **Git Delta** 語法高亮分頁器，支援雙欄對比（Side-by-side）與列內編輯推論。
-  * 內建 GitHub CLI (**gh**) 自動配置與常用的 Git 快捷別名。
-* **Kubernetes 輔助**：
-  * 自動生成 **Kubectl** Zsh 自動補全腳本。
-  * 提供基於 **fzf** 的 Pod 快速選擇、互動連線與複製函式。
-
----
-
-## 系統需求
-
-* **Ubuntu**：Ubuntu 22.04 LTS 或更新版本（具備 `sudo` 權限）。
-* **macOS**：macOS（推薦 Apple Silicon），需預先安裝 [Homebrew](https://brew.sh)。
-
----
-
-## 快速安裝
-
-請先將此倉庫複製至使用者家目錄，並執行初始化腳本：
+**系統需求**：Ubuntu 22.04+（需 `sudo`）或 macOS（需預先安裝 [Homebrew](https://brew.sh)）。
 
 ```bash
-# 1. 複製倉庫
 git clone https://github.com/RainYuGG/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-
-# 2. 執行安裝腳本（Ubuntu 僅需於開頭互動輸入一次 sudo 密碼，全程自動背景保活）
 ./init.sh
-
-# 3. 重新載入 Shell
 exec zsh
 ```
 
----
-
-## 安裝流程與跨平台架構
-
-`init.sh` 採循序漸進（Sequential）的線性設計，分為 8 個清晰階段執行：
-
-| 步驟 | 項目 | Ubuntu (Linux) 處理方式 | macOS (Darwin) 處理方式 |
-| :--- | :--- | :--- | :--- |
-| **[1/8]** | **平台偵測** | 識別為 `ubuntu` | 識別為 `macos` |
-| **[2/8]** | **建立軟連結** | 連結 `.tmux.conf`, `.zshrc`, `.config/nvim`, `.config/git/ignore`, `.config/git/hooks/pre-commit`, `.config/opencode`, `.config/herdr/config.toml`, `.omp/agent`, `.orca/keybindings.json`, `.codex/AGENTS.md`（並同步 `.codex/config.toml` 核心區塊） | 同左 |
-| **[3/8]** | **基礎套件安裝** | 透過 **APT** 安裝系統基礎工具（`zsh`, `tmux`, `bat`, `ripgrep`, `fd-find`, `zoxide` 等） | 透過 **Homebrew** 安裝基礎工具、**`gitleaks`** 與 **`pre-commit`** |
-| **[4/8]** | **開發語言與全域工具** | 安裝 Node.js 22、Bun，安裝 **`opencode-ai`**、**`omo-ai`**、**`@oh-my-pi/pi-coding-agent`** (`omp`) 與 **`@openai/codex`** (`codex`)；Snap 安裝 `nvim`, `helm`, `kubectl`, `go` | 由 Homebrew、Bun 與 npm 管理全域工具 |
-| **[5/8]** | **Git Delta & Gitleaks** | 自 GitHub Releases 下載對應架構之 `delta` (.deb) 與 **`gitleaks`** 二進位檔 | 先前已由 Homebrew 裝妥，直接略過 |
-| **[6/8]** | **fzf** | Git Clone 至 `~/.fzf` 並執行官方 `./install` 安裝最新二進位檔 | 先前已由 Homebrew 裝妥，直接略過 |
-| **[7/8]** | **終端擴充套件** | 自動 Clone 並更新 **Oh My Zsh**、**Powerlevel10k**、**TPM**，觸發外掛安裝 | 同左 |
-| **[8/8]** | **工具設定與安全過濾** | ① 配置 Git 全域設定、`core.excludesfile` 與 **`core.hooksPath`**<br>② 設定 **`clean-secrets`** Git 過濾器（自動過濾 API Key）<br>③ 自動生成 Kubectl、OMP 與 Codex CLI 的 Zsh 自動補全腳本 | 同左 |
-
----
-
-## 安全憑證與機密防護機制
-
-### 1. API Key 與 Git Clean Filter（自動脫敏）
-
-為達到「本機設定方便、Repo 永遠乾淨、絕不意外 commit」，本設定採用 Git Clean Filter 內容過濾機制：
-
-* **本機直接使用**：
-  你在本機的 `.zshrc` 中可直接設定真實金鑰：
-  ```bash
-  export LOCAL_SERVER_API_KEY="<your-api-key>"
-  export CODEX_SUB2API_API_KEY="<your-codex-sub2api-key>"
-  ```
-  OpenCode 啟動時即可無縫透過 `{env:LOCAL_SERVER_API_KEY}` 取得憑證；Oh My Pi (`omp`) 自動讀取 `LOCAL_SERVER_API_KEY`；Codex CLI 透過 `~/.codex/config.toml` 的 `env_key = "CODEX_SUB2API_API_KEY"` 自動讀取對應憑證。
-* **Git 自動過濾（Clean Filter）**：
-  透過 [.gitattributes](.gitattributes) 與 Git 的 `clean-secrets` 過濾器，任何時候 Git 執行暫存（`git add`）或提交（`git commit`）時，系統會自動將金鑰過濾為空字串：
-  ```bash
-  export LOCAL_SERVER_API_KEY=""
-  export CODEX_SUB2API_API_KEY=""
-  ```
-  因此 GitHub 或遠端倉庫永遠只會記錄空字串，即使執行 `git commit -a` 也絕不會提交真實金鑰。
-
-### 2. Pre-Commit Hook 與 Gitleaks 雙重防護
-
-* 全域 Git Hook 位於 `~/.config/git/hooks/pre-commit`。
-* **第一道防線（專屬欄位檢查）**：若暫存區中的 `.zshrc` 包含非空字串之 `LOCAL_SERVER_API_KEY` 或 `CODEX_SUB2API_API_KEY`，Hook 會直接拒絕 Commit。
-* **第二道防線（Gitleaks 深度掃描）**：自動掃描所有 staged 檔案，若含有 API Key、私密 Token 或高熵字串，即刻終止 Commit。
-
----
-
-## 常用命令與別名
-
-### Herdr 操作與維護
-
-在專案目錄執行 `herdr` 啟動或重新連接。設定檔由 `init.sh` 建立軟連結：
-`~/.config/herdr/config.toml` → repo 的 `.config/herdr/config.toml`。
-
-Prefix 為 `Ctrl+A`；下表的 `→` 代表依序按鍵，不是同時按住。
-
-| 操作 | 快捷鍵 |
-| :--- | :--- |
-| 左右分割 pane | `Ctrl+A` → `\|` |
-| 上下分割 pane | `Ctrl+A` → `-` |
-| Resize mode | `Ctrl+A` → `r`，再連按／長按方向鍵或 `h/j/k/l` |
-| 離開 Resize mode | `Esc` 或 `Enter` |
-| Reload config | `Ctrl+A` → `Shift+R` |
-| Neovim split／pane 導航 | 直接按 `Ctrl+h/j/k/l`；Neovim normal mode 內先切 split，到邊界再切 pane |
-| Neovim split／pane 調大小 | `Alt+h/j/k/l`；Neovim split 原生調大小，填滿終端時調 Herdr pane |
-| 強制切換 Herdr pane | `Ctrl+A` → `h/j/k/l` |
-| Detach，保留背景工作 | `Ctrl+A` → `q`；執行 `herdr` 重新連接 |
-
-注意：目前未綁定 `Prefix + 方向鍵` 的單次 resize，需先進入 Resize mode。
-全域導航會取代 shell 的 `Ctrl+K`（刪除到行尾）、`Ctrl+L`（清畫面）；清畫面可改執行 `clear`。
-
-導航使用社群套件 [herdr-splits.nvim](https://github.com/lmilojevicc/herdr-splits.nvim)，
-兩端各一半：Herdr 端的 `nav-*`／`resize-*` actions 由 `herdr plugin install` 管理，
-Neovim 端由 lazy spec 管理，只在 Herdr 環境內載入（`HERDR_ENV == "1"`）。
-功能包含跨 split／pane 導航與調大小、邊界 wrap、離開 zoomed pane 自動 unzoom，
-並自動忽略 neo-tree 等 sidebar，不會把按鍵卡在 picker 裡。
-
-在 tmux（非 Herdr）環境改用 `vim-tmux-navigator` 的預設 mapping 導航 tmux pane；
-`Ctrl+\` 保留為切換上一個 tmux pane。Herdr 內則由 herdr-splits 接手，
-兩個 plugin 以 `HERDR_ENV` 互斥載入，不會同時綁定同一組按鍵。
-
-目前固定在已審查的 version tag `v0.5.4`，由 `init.sh` 的 `HERDR_SPLITS_REF` 控制。
-舊的 `vim-herdr-navigation` 需手動移除：`herdr plugin uninstall vim-herdr-navigation`。
-更新時先審查新版本，再修改該變數並安裝對應的 tag：
-
-```bash
-herdr plugin install lmilojevicc/herdr-splits.nvim --ref <已審查的新-version-tag>
-herdr server reload-config
-```
-
-更新後重新啟動 Neovim。不要將 ref 改成浮動的 `main`；固定版本不代表未來更新已通過安全審查。
-
-### Orca 快捷鍵設定（類 Herdr）
-
-設定檔位於 repo 的 `.orca/keybindings.json`，在 macOS / Linux 由 `init.sh` 建立軟連結至 `~/.orca/keybindings.json`。
-在 **Windows** 上使用 Orca IDE 時，請將此檔同步（或建立軟連結）至 `%USERPROFILE%\.orca\keybindings.json`：
-
-```powershell
-# PowerShell（建立符號連結或直接複製）
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.orca" | Out-Null
-Copy-Item "<dotfiles路徑>\.orca\keybindings.json" "$env:USERPROFILE\.orca\keybindings.json"
-```
-
-下表的 `Mod` 在 **macOS** 代表 `Cmd (⌘)`，在 **Linux / Windows** 代表 `Ctrl`：
-
-| 操作 | macOS | Linux / Windows | 備註 |
-| :--- | :--- | :--- | :--- |
-| 左右分割 Pane | `Cmd+\|` | `Ctrl+\|` | 對應 Herdr `Prefix → \|` |
-| 上下分割 Pane | `Cmd+-` | `Ctrl+-` | 對應 Herdr `Prefix → -` |
-| 切上一個／下一個 Pane | `Ctrl+h`/`k`、`Ctrl+l`/`j` | `Ctrl+h`/`k`、`Ctrl+l`/`j` | 左右／上下分割皆通，保留 `Mod+[` / `]` |
-| 切左／右 Tab | `Alt+h` / `Alt+l` | `Alt+h` / `Alt+l` | 保留原 `Mod+Shift+[` / `]` |
-| 放大／還原 Pane (Zoom) | `Cmd+Shift+z` | `Ctrl+Shift+z` | 保留原 `Mod+Shift+Enter` |
-| 縮小介面（Zoom Out） | `Cmd+Shift+-` / `Cmd+Numpad-` | `Ctrl+Shift+-` / `Ctrl+Numpad-` | 讓出 `Mod+-` 給上下分割 |
-| 搜尋全部（Search everything） | `Cmd+k`（預設） | `Ctrl+Shift+k` | 避免與 `Ctrl+k` 切 Pane 衝突 |
-| 切換右側邊欄 | `Cmd+l`（預設） | `Ctrl+Shift+l` | 避免與 `Ctrl+l` 切 Pane 衝突 |
-
-> 註：Orca 目前不支援像 Herdr 的兩段式 `Ctrl+A` 前綴、四方向 Pane 切換與鍵盤 Pane 縮放，因此採單次組合鍵搭配「`Ctrl+h/j/k/l` 切 Pane、`Alt+h/l` 切 Tab」。左右側邊欄請使用 Orca 內建快捷鍵（左側 Worktree：`Mod+Shift+0` / `Mod+b`；右側 Explorer/Search/Git：`Mod+Shift+e` / `f` / `g`）。
-
-### Git 常用操作
-* `gco`：透過 **fzf** 互動式選單檢視最近分支並快速切換。
-* `glog`：美化樹狀單行 Commit 歷史圖。
-* `gpfwl`：安全強制推送（`git push --force-with-lease origin HEAD`）。
-* `gpsu`：推送並追蹤上游（`git push --set-upstream origin HEAD`）。
-* `diff`：以 **Git Delta** 檢視差異。
-
-### Kubernetes 常用操作
-* `k`：`kubectl` 縮寫。
-* `kgp`：透過 **fzf** 模糊搜尋並選取 Pod 名稱。
-* `kpod`：透過選單直接連線進入 Pod 的 Bash 終端。
-* `kcp <file>`：互動選取目標 Pod 並將檔案複製至該 Pod 的 `/tmp/` 目錄。
-
-### 系統與通用工具
-* `vim` / `vimdiff`：導向至 `nvim` / `nvim -d`。
-* `bat` / `cat`：以語法高亮分頁器替代。
-* `fd`：快速檔案搜尋（自動映射 `fd` 或 `fdfind`）。
-* `open`：依平台開啟檔案或 URL（Ubuntu 為 `xdg-open`，macOS 為 `open`）。
-* `c` / `p`：系統剪貼簿複製（支援管線輸入）與貼上。
-* `so`：重新載入 `~/.zshrc` 並更新執行中的 Tmux 設定。
-* `re`：重啟目前 Shell（`exec $SHELL`）。
-
----
-
-## 專案目錄結構
+## 目錄結構
 
 ```text
 dotfiles/
-├── .codex/
-│   ├── AGENTS.md             # Codex CLI 全域指令（symlink 至 ~/.codex/AGENTS.md）
-│   └── config.toml           # Codex CLI 核心範本（由 init.sh 同步至 ~/.codex/config.toml）
+├── .codex/              # Codex CLI 全域指令與核心設定範本
 ├── .config/
-│   ├── git/
-│   │   ├── hooks/
-│   │   │   └── pre-commit    # 全域 Gitleaks 機密檢查 Hook
-│   │   └── ignore            # 全域 Git 忽略規則 (.omo, *.local, .env* 等)
-│   ├── herdr/config.toml      # Herdr 快捷鍵、外觀與 Neovim/Herdr split 導航調大小
-│   ├── nvim/                 # Neovim (Lazy.nvim, LSP, Treesitter, etc.)
-│   └── opencode/             # OpenCode 核心設定 (opencode.jsonc)
-├── .orca/
-│   └── keybindings.json      # Orca IDE 跨平台快捷鍵（macOS / Linux / Windows）
-├── .tmux.conf                # Tmux 設定檔
-├── .zshrc                    # Zsh 主要設定檔（整合 clean-filter 自動脫敏）
-├── .gitattributes            # Git 屬性設定（綁定 clean-secrets 過濾器）
-├── .gitignore                # 倉庫本體忽略設定
-├── init.sh                   # 跨平台一鍵安裝與部署腳本
-├── docker-update/            # Docker 工具環境構建檔
-└── README.md                 # 專案說明文件
+│   ├── git/             # 全域 Git 忽略規則與 Pre-Commit (Gitleaks) Hook
+│   ├── herdr/           # Herdr 終端多工器設定
+│   ├── herdr-app/       # Herdr App 快捷鍵與 Gruvbox 主題
+│   ├── nvim/            # Neovim (Lazy.nvim, LSP, 補全, 摺疊)
+│   ├── omp/             # Oh My Pi 本地模型設定
+│   └── opencode/        # OpenCode 設定
+├── .orca/               # Orca IDE 跨平台快捷鍵
+├── .tmux.conf           # Tmux 設定
+├── .zshrc               # Zsh 設定、別名與自動脫敏環境變數
+├── .gitattributes       # 綁定 clean-secrets 過濾器
+└── init.sh              # 跨平台一鍵安裝與同步腳本
 ```
