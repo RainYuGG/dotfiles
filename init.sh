@@ -48,7 +48,10 @@ mkdir -p "$HOME/.config"
 mkdir -p "$HOME/.config/git/hooks"
 mkdir -p "$HOME/.config/opencode"
 mkdir -p "$HOME/.config/herdr"
+mkdir -p "$HOME/.config/herdr-app"
+mkdir -p "$HOME/.config/herdr-app/themes"
 mkdir -p "$HOME/.omp/agent"
+mkdir -p "$HOME/.orca"
 ln -snf "$REPO_ROOT/.tmux.conf" "$HOME/.tmux.conf"
 ln -snf "$REPO_ROOT/.zshrc" "$HOME/.zshrc"
 ln -snf "$REPO_ROOT/.config/nvim" "$HOME/.config/nvim"
@@ -57,8 +60,11 @@ ln -snf "$REPO_ROOT/.config/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-c
 chmod +x "$REPO_ROOT/.config/git/hooks/pre-commit" "$HOME/.config/git/hooks/pre-commit" 2>/dev/null || true
 ln -snf "$REPO_ROOT/.config/opencode/opencode.jsonc" "$HOME/.config/opencode/opencode.jsonc"
 ln -snf "$REPO_ROOT/.config/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+ln -snf "$REPO_ROOT/.config/herdr-app/keys.json" "$HOME/.config/herdr-app/keys.json"
+ln -snf "$REPO_ROOT/.config/herdr-app/themes/gruvbox.json" "$HOME/.config/herdr-app/themes/gruvbox.json"
 ln -snf "$REPO_ROOT/.config/omp/agent/models.yml" "$HOME/.omp/agent/models.yml"
-echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .omp/agent/models.yml)"
+ln -snf "$REPO_ROOT/.orca/keybindings.json" "$HOME/.orca/keybindings.json"
+echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .config/herdr-app/keys.json, .config/herdr-app/themes/gruvbox.json, .omp/agent/models.yml, .orca/keybindings.json)"
 
 # ------------------------------------------------------------------------------
 # 3. Install Base Packages via Package Manager (APT / Homebrew)

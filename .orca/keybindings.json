@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "keybindings": {
+    "terminal.splitRight": [
+      "Mod+Shift+Backslash"
+    ],
+    "terminal.splitDown": [
+      "Mod+Minus"
+    ],
+    "zoom.out": [
+      "Mod+Shift+Underscore",
+      "Mod+Shift+Minus",
+      "Mod+NumpadSubtract"
+    ],
+    "terminal.expandPane": [
+      "Mod+Shift+Z",
+      "Mod+Shift+Enter"
+    ],
+    "terminal.focusPreviousPane": [
+      "Ctrl+H",
+      "Ctrl+K",
+      "Mod+BracketLeft"
+    ],
+    "terminal.focusNextPane": [
+      "Ctrl+L",
+      "Ctrl+J",
+      "Mod+BracketRight"
+    ],
+    "tab.previousAllTypes": [
+      "Alt+H",
+      "Mod+Shift+BracketLeft"
+    ],
+    "tab.nextAllTypes": [
+      "Alt+L",
+      "Mod+Shift+BracketRight"
+    ]
+  },
+  "platforms": {
+    "darwin": {},
+    "linux": {
+      "worktree.palette": [
+        "Mod+Shift+K"
+      ],
+      "sidebar.right.toggle": [
+        "Mod+Shift+L"
+      ]
+    },
+    "win32": {
+      "worktree.palette": [
+        "Mod+Shift+K"
+      ],
+      "sidebar.right.toggle": [
+        "Mod+Shift+L"
+      ]
+    }
+  }
+}

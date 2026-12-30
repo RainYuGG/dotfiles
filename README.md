@@ -67,7 +67,7 @@ exec zsh
 | 步驟 | 項目 | Ubuntu (Linux) 處理方式 | macOS (Darwin) 處理方式 |
 | :--- | :--- | :--- | :--- |
 | **[1/8]** | **平台偵測** | 識別為 `ubuntu` | 識別為 `macos` |
-| **[2/8]** | **建立軟連結** | 連結 `.tmux.conf`, `.zshrc`, `.config/nvim`, `.config/git/ignore`, `.config/git/hooks/pre-commit`, `.config/opencode`, `.omp/agent` | 同左 |
+| **[2/8]** | **建立軟連結** | 連結 `.tmux.conf`, `.zshrc`, `.config/nvim`, `.config/git/ignore`, `.config/git/hooks/pre-commit`, `.config/opencode`, `.config/herdr/config.toml`, `.omp/agent`, `.orca/keybindings.json` | 同左 |
 | **[3/8]** | **基礎套件安裝** | 透過 **APT** 安裝系統基礎工具（`zsh`, `tmux`, `bat`, `ripgrep`, `fd-find`, `zoxide` 等） | 透過 **Homebrew** 安裝基礎工具、**`gitleaks`** 與 **`pre-commit`** |
 | **[4/8]** | **開發語言與全域工具** | 安裝 Node.js 22、Bun，安裝 **`opencode-ai`**、**`omo-ai`** 與 **`@oh-my-pi/pi-coding-agent`** (`omp`)；Snap 安裝 `nvim`, `helm`, `kubectl`, `go` | 由 Homebrew、Bun 與 npm 管理全域工具 |
 | **[5/8]** | **Git Delta & Gitleaks** | 自 GitHub Releases 下載對應架構之 `delta` (.deb) 與 **`gitleaks`** 二進位檔 | 先前已由 Homebrew 裝妥，直接略過 |
@@ -149,6 +149,32 @@ herdr server reload-config
 
 更新後重新啟動 Neovim。不要將 ref 改成浮動的 `main`；固定版本不代表未來更新已通過安全審查。
 
+### Orca 快捷鍵設定（類 Herdr）
+
+設定檔位於 repo 的 `.orca/keybindings.json`，在 macOS / Linux 由 `init.sh` 建立軟連結至 `~/.orca/keybindings.json`。
+在 **Windows** 上使用 Orca IDE 時，請將此檔同步（或建立軟連結）至 `%USERPROFILE%\.orca\keybindings.json`：
+
+```powershell
+# PowerShell（建立符號連結或直接複製）
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.orca" | Out-Null
+Copy-Item "<dotfiles路徑>\.orca\keybindings.json" "$env:USERPROFILE\.orca\keybindings.json"
+```
+
+下表的 `Mod` 在 **macOS** 代表 `Cmd (⌘)`，在 **Linux / Windows** 代表 `Ctrl`：
+
+| 操作 | macOS | Linux / Windows | 備註 |
+| :--- | :--- | :--- | :--- |
+| 左右分割 Pane | `Cmd+\|` | `Ctrl+\|` | 對應 Herdr `Prefix → \|` |
+| 上下分割 Pane | `Cmd+-` | `Ctrl+-` | 對應 Herdr `Prefix → -` |
+| 切上一個／下一個 Pane | `Ctrl+h`/`k`、`Ctrl+l`/`j` | `Ctrl+h`/`k`、`Ctrl+l`/`j` | 左右／上下分割皆通，保留 `Mod+[` / `]` |
+| 切左／右 Tab | `Alt+h` / `Alt+l` | `Alt+h` / `Alt+l` | 保留原 `Mod+Shift+[` / `]` |
+| 放大／還原 Pane (Zoom) | `Cmd+Shift+z` | `Ctrl+Shift+z` | 保留原 `Mod+Shift+Enter` |
+| 縮小介面（Zoom Out） | `Cmd+Shift+-` / `Cmd+Numpad-` | `Ctrl+Shift+-` / `Ctrl+Numpad-` | 讓出 `Mod+-` 給上下分割 |
+| 搜尋全部（Search everything） | `Cmd+k`（預設） | `Ctrl+Shift+k` | 避免與 `Ctrl+k` 切 Pane 衝突 |
+| 切換右側邊欄 | `Cmd+l`（預設） | `Ctrl+Shift+l` | 避免與 `Ctrl+l` 切 Pane 衝突 |
+
+> 註：Orca 目前不支援像 Herdr 的兩段式 `Ctrl+A` 前綴、四方向 Pane 切換與鍵盤 Pane 縮放，因此採單次組合鍵搭配「`Ctrl+h/j/k/l` 切 Pane、`Alt+h/l` 切 Tab」。左右側邊欄請使用 Orca 內建快捷鍵（左側 Worktree：`Mod+Shift+0` / `Mod+b`；右側 Explorer/Search/Git：`Mod+Shift+e` / `f` / `g`）。
+
 ### Git 常用操作
 * `gco`：透過 **fzf** 互動式選單檢視最近分支並快速切換。
 * `glog`：美化樹狀單行 Commit 歷史圖。
@@ -185,6 +211,8 @@ dotfiles/
 │   ├── herdr/config.toml      # Herdr 快捷鍵、外觀與 Neovim/Herdr split 導航調大小
 │   ├── nvim/                 # Neovim (Lazy.nvim, LSP, Treesitter, etc.)
 │   └── opencode/             # OpenCode 核心設定 (opencode.jsonc)
+├── .orca/
+│   └── keybindings.json      # Orca IDE 跨平台快捷鍵（macOS / Linux / Windows）
 ├── .tmux.conf                # Tmux 設定檔
 ├── .zshrc                    # Zsh 主要設定檔（整合 clean-filter 自動脫敏）
 ├── .gitattributes            # Git 屬性設定（綁定 clean-secrets 過濾器）
