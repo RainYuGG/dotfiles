@@ -66,6 +66,12 @@ o.history = 50
 o.splitright = true
 o.splitbelow = true
 
+-- Folding (for nvim-ufo)
+o.foldcolumn = "1"
+o.foldlevel = 99
+o.foldlevelstart = 99
+o.foldenable = true
+
 -- Mouse usage
 opt.mouse = "a"
 

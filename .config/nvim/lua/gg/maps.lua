@@ -78,4 +78,11 @@ wk.add({
 	{ "<leader>st", "<CMD>TodoTelescope<CR>", desc = "Search TODO comments" },
 	{ "]t", function() require("todo-comments").jump_next() end, desc = "Next todo comment" },
 	{ "[t", function() require("todo-comments").jump_prev() end, desc = "Previous todo comment" },
+
+	-- Folding (nvim-ufo)
+	{ "zR", function() require("ufo").openAllFolds() end, desc = "Open all folds" },
+	{ "zM", function() require("ufo").closeAllFolds() end, desc = "Close all folds" },
+	{ "zr", function() require("ufo").openFoldsExceptKinds() end, desc = "Fold less" },
+	{ "zm", function() require("ufo").closeFoldsWith() end, desc = "Fold more" },
+	{ "zp", function() require("ufo").peekFoldedLinesUnderCursor() end, desc = "Peek fold" },
 }, { silent = true })

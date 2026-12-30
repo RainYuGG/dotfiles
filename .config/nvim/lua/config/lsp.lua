@@ -19,12 +19,16 @@ mason.setup({
 	},
 })
 
--- Capabilities for nvim-cmp
+-- Capabilities for nvim-cmp & nvim-ufo
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 local cmp_lsp_ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
 if cmp_lsp_ok then
 	capabilities = cmp_nvim_lsp.default_capabilities(capabilities)
 end
+capabilities.textDocument.foldingRange = {
+	dynamicRegistration = false,
+	lineFoldingOnly = true,
+}
 
 -- Diagnostic UI
 vim.diagnostic.config({
