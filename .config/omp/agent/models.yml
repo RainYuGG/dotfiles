@@ -4,8 +4,8 @@ providers:
     api: openai-completions
     apiKey: LOCAL_SERVER_API_KEY
     models:
-      - id: qwen3.8-27b
-        name: Qwen3.8 27B (local vLLM)
+      - id: qwen4-35b-a3b
+        name: Qwen4 (local vLLM)
         reasoning: true
         tokenizer: qwen3
         input: [text]
