@@ -52,6 +52,7 @@ mkdir -p "$HOME/.config/herdr-app"
 mkdir -p "$HOME/.config/herdr-app/themes"
 mkdir -p "$HOME/.omp/agent"
 mkdir -p "$HOME/.orca"
+mkdir -p "$HOME/.codex"
 ln -snf "$REPO_ROOT/.tmux.conf" "$HOME/.tmux.conf"
 ln -snf "$REPO_ROOT/.zshrc" "$HOME/.zshrc"
 ln -snf "$REPO_ROOT/.config/nvim" "$HOME/.config/nvim"
@@ -64,7 +65,179 @@ ln -snf "$REPO_ROOT/.config/herdr-app/keys.json" "$HOME/.config/herdr-app/keys.j
 ln -snf "$REPO_ROOT/.config/herdr-app/themes/gruvbox.json" "$HOME/.config/herdr-app/themes/gruvbox.json"
 ln -snf "$REPO_ROOT/.config/omp/agent/models.yml" "$HOME/.omp/agent/models.yml"
 ln -snf "$REPO_ROOT/.orca/keybindings.json" "$HOME/.orca/keybindings.json"
-echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .config/herdr-app/keys.json, .config/herdr-app/themes/gruvbox.json, .omp/agent/models.yml, .orca/keybindings.json)"
+ln -snf "$REPO_ROOT/.codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
+
+sync_codex_config() {
+    local src="$1"
+    local dst="$2"
+    mkdir -p "$(dirname "$dst")"
+    if [[ ! -f "$dst" ]]; then
+        cp "$src" "$dst"
+        chmod 600 "$dst"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1 || ! python3 -c '' >/dev/null 2>&1; then
+        echo "Error: working python3 is required to merge existing $dst" >&2
+        return 1
+    fi
+    python3 - "$src" "$dst" <<'PY'
+import os, re, sys, tempfile
+
+src_path, dst_path = sys.argv[1], sys.argv[2]
+
+def strip_toml_comment(line):
+    in_quote = None
+    escaped = False
+    for idx, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if in_quote == '"' and ch == "\\":
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+        elif ch == "#" and in_quote is None:
+            return line[:idx]
+    return line
+
+def parse_section_key(line):
+    code = strip_toml_comment(line).strip()
+    if len(code) < 2 or not (code.startswith("[") and code.endswith("]")):
+        return None
+    if code.startswith("[[") and code.endswith("]]"):
+        inner = code[2:-2].strip()
+        prefix = "[["
+    else:
+        inner = code[1:-1].strip()
+        prefix = "["
+    parts = []
+    buf = []
+    in_quote = None
+    escaped = False
+    for ch in inner:
+        if escaped:
+            buf.append(ch)
+            escaped = False
+            continue
+        if in_quote == '"' and ch == "\\":
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+            else:
+                buf.append(ch)
+        elif ch == "." and in_quote is None:
+            parts.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf).strip())
+    return (prefix, tuple(parts))
+
+def split_toml(text):
+    preamble = []
+    sections = []
+    cur_key = None
+    cur_lines = []
+    for line in text.splitlines():
+        sec_key = parse_section_key(line)
+        if sec_key is not None:
+            if cur_key is not None:
+                sections.append((cur_key, cur_lines))
+            cur_key = sec_key
+            cur_lines = [line]
+        elif cur_key is None:
+            preamble.append(line)
+        else:
+            cur_lines.append(line)
+    if cur_key is not None:
+        sections.append((cur_key, cur_lines))
+    return preamble, sections
+
+def trim_trailing_blanks(lines):
+    out = list(lines)
+    while out and out[-1].strip() == "":
+        out.pop()
+    return out
+
+with open(src_path, encoding="utf-8") as fh:
+    src_pre, src_secs = split_toml(fh.read())
+with open(dst_path, encoding="utf-8") as fh:
+    dst_pre, dst_secs = split_toml(fh.read())
+
+# Merge top-level key = value lines (deduplicating indented/repeated managed keys)
+src_kv = {}
+src_order = []
+for line in trim_trailing_blanks(src_pre):
+    m = re.match(r'^\s*([A-Za-z0-9_-]+)\s*=', line)
+    if m:
+        k = m.group(1)
+        if k not in src_kv:
+            src_order.append(k)
+        src_kv[k] = line
+
+seen_keys = set()
+merged_pre = []
+for dline in trim_trailing_blanks(dst_pre):
+    dm = re.match(r'^\s*([A-Za-z0-9_-]+)\s*=', dline)
+    if dm and dm.group(1) in src_kv:
+        k = dm.group(1)
+        if k not in seen_keys:
+            merged_pre.append(src_kv[k])
+            seen_keys.add(k)
+    else:
+        merged_pre.append(dline)
+for k in src_order:
+    if k not in seen_keys:
+        merged_pre.append(src_kv[k])
+
+# Replace managed sections in place (deduplicating repeated managed sections), preserving local sections
+src_sec_map = {k: trim_trailing_blanks(ls) for k, ls in src_secs}
+seen_secs = set()
+merged_secs = []
+for k, ls in dst_secs:
+    if k in src_sec_map:
+        if k not in seen_secs:
+            merged_secs.append((k, src_sec_map[k]))
+            seen_secs.add(k)
+    else:
+        merged_secs.append((k, trim_trailing_blanks(ls)))
+for k, _ in src_secs:
+    if k not in seen_secs:
+        merged_secs.append((k, src_sec_map[k]))
+        seen_secs.add(k)
+
+blocks = []
+if merged_pre:
+    blocks.append("\n".join(merged_pre))
+for _, ls in merged_secs:
+    blocks.append("\n".join(ls))
+
+out = "\n\n".join(blocks) + "\n"
+dst_dir = os.path.dirname(os.path.abspath(dst_path))
+tmp_path = None
+try:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dst_dir, prefix=".config.toml.", delete=False) as tf:
+        tmp_path = tf.name
+        tf.write(out)
+    os.chmod(tmp_path, 0o600)
+    os.replace(tmp_path, dst_path)
+    tmp_path = None
+finally:
+    if tmp_path and os.path.exists(tmp_path):
+        os.unlink(tmp_path)
+PY
+}
+
+sync_codex_config "$REPO_ROOT/.codex/config.toml" "$HOME/.codex/config.toml"
+echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .config/herdr-app/keys.json, .config/herdr-app/themes/gruvbox.json, .omp/agent/models.yml, .orca/keybindings.json, .codex/AGENTS.md; synced .codex/config.toml)"
 
 # ------------------------------------------------------------------------------
 # 3. Install Base Packages via Package Manager (APT / Homebrew)
@@ -169,6 +342,13 @@ if ! command -v omp >/dev/null 2>&1; then
     fi
 else
     echo "omp is already installed."
+fi
+
+if ! command -v codex >/dev/null 2>&1; then
+    echo "Installing OpenAI Codex CLI via npm..."
+    npm install -g @openai/codex
+else
+    echo "codex is already installed."
 fi
 
 if ! command -v herdr >/dev/null 2>&1; then
@@ -296,7 +476,7 @@ git config --global core.excludesfile "$HOME/.config/git/ignore"
 git config --global core.hooksPath "$HOME/.config/git/hooks"
 git config --global merge.conflictstyle diff3
 git config --global diff.colorMoved default
-git config --global filter.clean-secrets.clean "sed -E 's/^(export LOCAL_SERVER_API_KEY=\")[^\"]*(\")/\1\2/'"
+git config --global filter.clean-secrets.clean "sed -E -e 's/^(export LOCAL_SERVER_API_KEY=\")[^\"]*(\")/\1\2/' -e 's/^(export CODEX_SUB2API_API_KEY=\")[^\"]*(\")/\1\2/'"
 git config --global filter.clean-secrets.smudge "cat"
 if command -v delta >/dev/null 2>&1; then
     git config --global core.pager delta
@@ -325,20 +505,90 @@ if command -v omp >/dev/null 2>&1; then
     omp completions zsh > "$HOME/.omp-completion.zsh" 2>/dev/null || true
 fi
 
+# OpenAI Codex CLI zsh completion
+if command -v codex >/dev/null 2>&1; then
+    codex completion zsh > "$HOME/.codex-completion.zsh" 2>/dev/null || true
+fi
+
 # Neovim plugins update
 if command -v nvim >/dev/null 2>&1; then
     echo "Updating Neovim plugins via Lazy..."
     nvim --headless "+Lazy! update" +qa || true
 fi
 
-# Local Server API Key setup (stored locally in .zshrc, sanitized upon Git commit via clean-filter)
-if grep -q 'export LOCAL_SERVER_API_KEY=""' "$REPO_ROOT/.zshrc" 2>/dev/null; then
+set_zshrc_env_key() {
+    local zshrc_path="$1"
+    local var_name="$2"
+    local value="$3"
+    if ! command -v python3 >/dev/null 2>&1 || ! python3 -c '' >/dev/null 2>&1; then
+        echo "Error: working python3 is required to update $zshrc_path" >&2
+        return 1
+    fi
+    printf '%s' "$value" | python3 -c '
+import os, stat, sys, tempfile
+
+path, var = sys.argv[1], sys.argv[2]
+val = sys.stdin.read()
+if any(c in val for c in ("\"", "\n", "\r")):
+    sys.stderr.write(f"Error: {var} cannot contain double quotes or newlines.\n")
+    sys.exit(1)
+
+escaped = val.replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`")
+target = f"export {var}=\"\""
+replacement = f"export {var}=\"{escaped}\""
+
+with open(path, encoding="utf-8") as fh:
+    lines = fh.readlines()
+
+replaced = False
+out = []
+for line in lines:
+    if not replaced and line.rstrip("\n") == target:
+        out.append(replacement + "\n")
+        replaced = True
+    else:
+        out.append(line)
+if not replaced:
+    sys.stderr.write(f"Error: placeholder {target!r} not found in {path}.\n")
+    sys.exit(1)
+
+mode = stat.S_IMODE(os.stat(path).st_mode)
+dst_dir = os.path.dirname(os.path.abspath(path))
+tmp_path = None
+try:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dst_dir, prefix=".zshrc.", delete=False) as tf:
+        tmp_path = tf.name
+        tf.writelines(out)
+    os.chmod(tmp_path, mode)
+    os.replace(tmp_path, path)
+    tmp_path = None
+finally:
+    if tmp_path and os.path.exists(tmp_path):
+        os.unlink(tmp_path)
+' "$zshrc_path" "$var_name"
+}
+
+# Local API Keys setup (stored locally in .zshrc, sanitized upon Git commit via clean-filter)
+if grep -Fxq 'export LOCAL_SERVER_API_KEY=""' "$REPO_ROOT/.zshrc" 2>/dev/null; then
     if [[ -t 0 ]]; then
         read -rsp "Enter Local Server API Key (saved into local .zshrc, automatically sanitized on commit): " INPUT_KEY
         echo ""
         if [[ -n "$INPUT_KEY" ]]; then
-            sed -i "s|^export LOCAL_SERVER_API_KEY=\"\"|export LOCAL_SERVER_API_KEY=\"$INPUT_KEY\"|" "$REPO_ROOT/.zshrc"
-            echo "Local Server API Key configured in .zshrc."
+            if set_zshrc_env_key "$REPO_ROOT/.zshrc" "LOCAL_SERVER_API_KEY" "$INPUT_KEY"; then
+                echo "Local Server API Key configured in .zshrc."
+            fi
+        fi
+    fi
+fi
+
+if grep -Fxq 'export CODEX_SUB2API_API_KEY=""' "$REPO_ROOT/.zshrc" 2>/dev/null; then
+    if [[ -t 0 ]]; then
+        read -rsp "Enter Codex sub2api API Key (saved into local .zshrc, automatically sanitized on commit): " INPUT_CODEX_KEY
+        echo ""
+        if [[ -n "$INPUT_CODEX_KEY" ]]; then
+            if set_zshrc_env_key "$REPO_ROOT/.zshrc" "CODEX_SUB2API_API_KEY" "$INPUT_CODEX_KEY"; then
+                echo "Codex sub2api API Key configured in .zshrc."
+            fi
         fi
     fi
 fi

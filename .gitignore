@@ -1,2 +1,7 @@
 .worktrees/
 .config/omp/agent/config.yml
+# Override global ~/.config/git/ignore for tracked Codex templates only
+!.codex/
+.codex/*
+!.codex/AGENTS.md
+!.codex/config.toml

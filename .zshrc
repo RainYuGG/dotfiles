@@ -90,6 +90,7 @@ if (( ! $+functions[compdef] )) &&
    { { (( $+commands[npm] )) && [[ -r "$HOME/.npm-completion.bash" ]]; } ||
      { (( $+commands[kubectl] )) && [[ -r "$HOME/.kube-completion.bash" ]]; } ||
      { (( $+commands[omp] )) && [[ -r "$HOME/.omp-completion.zsh" ]]; } ||
+     { (( $+commands[codex] )) && [[ -r "$HOME/.codex-completion.zsh" ]]; } ||
      (( $+commands[fzf] )); }; then
   autoload -Uz compinit
   compinit -i -D
@@ -108,6 +109,9 @@ if (( $+commands[kubectl] )) && [[ -r "$HOME/.kube-completion.bash" ]]; then
 fi
 if (( $+commands[omp] )) && [[ -r "$HOME/.omp-completion.zsh" ]]; then
   source "$HOME/.omp-completion.zsh"
+fi
+if (( $+commands[codex] )) && [[ -r "$HOME/.codex-completion.zsh" ]]; then
+  source "$HOME/.codex-completion.zsh"
 fi
 _ZO_DATA_DIR='$HOME/.local/share'
 _ZO_ECHO='1'
@@ -205,8 +209,9 @@ bindkey "^[[4~" end-of-line
 bindkey "^[[1;3C" forward-word
 bindkey "^[[1;3D" backward-word
 
-# Local Server API Key (automatically sanitized to empty string upon Git commit via .gitattributes clean filter)
+# Local API Keys (automatically sanitized to empty string upon Git commit via .gitattributes clean filter)
 export LOCAL_SERVER_API_KEY=""
+export CODEX_SUB2API_API_KEY=""
 
 if [[ -r "$HOME/.p10k.zsh" ]]; then
   source "$HOME/.p10k.zsh"

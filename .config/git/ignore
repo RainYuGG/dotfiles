@@ -1,6 +1,7 @@
 # Global git ignore
 .omo
 .omp
+.codex
 *.local
 .env
 .env.*
