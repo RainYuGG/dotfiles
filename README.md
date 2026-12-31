@@ -24,6 +24,17 @@ cd ~/dotfiles
 exec zsh
 ```
 
+## 設定 API Key（Secrets）
+
+執行 `./init.sh` 時若尚未設定金鑰，會互動提示輸入並寫入本機 `.zshrc`；也可隨時手動編輯 `~/.zshrc`：
+
+```bash
+export LOCAL_SERVER_API_KEY="<your-local-server-key>"
+export CODEX_SUB2API_API_KEY="<your-codex-sub2api-key>"
+```
+
+修改後執行 `so`（或 `exec zsh`）生效。金鑰透過 Git `clean-secrets` Filter 在 commit 時自動清空為 `""`，並由全域 Pre-Commit Hook 與 Gitleaks 攔截，不會進入版本庫。
+
 ## 目錄結構
 
 ```text
