@@ -99,10 +99,42 @@ setup_karabiner() (
     echo "Karabiner shortcuts installed. Open the app to finish any macOS permission prompts."
 )
 
-# Restore just the keyboard settings without running the rest of the installer.
+link_agent_path() {
+    local src="$1" dst="$2"
+    if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then
+        return 0
+    fi
+    # Only replace the old Codex link managed by this installer.
+    if [[ -L "$dst" && "$dst" == "$HOME/.codex/AGENTS.md" && "$(readlink "$dst")" == "$REPO_ROOT/.codex/AGENTS.md" ]]; then
+        ln -snf "$src" "$dst"
+    elif [[ -e "$dst" || -L "$dst" ]]; then
+        echo "Cannot link $dst to $src. Existing path left untouched." >&2
+        return 1
+    else
+        ln -s "$src" "$dst"
+    fi
+}
+
+setup_agents() {
+    local shared="$HOME/.agents"
+    mkdir -p "$HOME/.codex" "$HOME/.claude" "$HOME/.gemini/config"
+    link_agent_path "$REPO_ROOT/.agents" "$shared"
+    link_agent_path "$shared/AGENTS.md" "$HOME/.codex/AGENTS.md"
+    link_agent_path "$shared/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+    link_agent_path "$shared/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
+    # OMP reads ~/.agents/AGENTS.md. OMP, Codex and agy all scan ~/.agents/skills.
+    link_agent_path "$shared/skills" "$HOME/.claude/skills"
+    echo "Shared agent instructions and skills linked under $shared"
+}
+
+# Restore individual settings without running the rest of the installer.
 if [[ $# -gt 0 ]]; then
+    if [[ "$1" == "--agents" && $# -eq 1 ]]; then
+        setup_agents
+        exit 0
+    fi
     if [[ "$1" != "--karabiner" || $# -gt 2 || ( $# -eq 2 && "$2" != "--with-modifiers" ) ]]; then
-        echo "Usage: ./init.sh [--karabiner [--with-modifiers]]" >&2
+        echo "Usage: ./init.sh [--agents | --karabiner [--with-modifiers]]" >&2
         exit 2
     fi
     if [[ "$PLATFORM" != macos ]]; then
@@ -145,7 +177,7 @@ mkdir -p "$HOME/.config/herdr-app"
 mkdir -p "$HOME/.config/herdr-app/themes"
 mkdir -p "$HOME/.omp/agent"
 mkdir -p "$HOME/.orca"
-mkdir -p "$HOME/.codex"
+setup_agents
 ln -snf "$REPO_ROOT/.tmux.conf" "$HOME/.tmux.conf"
 ln -snf "$REPO_ROOT/.zshrc" "$HOME/.zshrc"
 ln -snf "$REPO_ROOT/.config/nvim" "$HOME/.config/nvim"
@@ -158,7 +190,6 @@ ln -snf "$REPO_ROOT/.config/herdr-app/keys.json" "$HOME/.config/herdr-app/keys.j
 ln -snf "$REPO_ROOT/.config/herdr-app/themes/gruvbox.json" "$HOME/.config/herdr-app/themes/gruvbox.json"
 ln -snf "$REPO_ROOT/.config/omp/agent/models.yml" "$HOME/.omp/agent/models.yml"
 ln -snf "$REPO_ROOT/.orca/keybindings.json" "$HOME/.orca/keybindings.json"
-ln -snf "$REPO_ROOT/.codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 
 sync_codex_config() {
     local src="$1"
@@ -330,7 +361,7 @@ PY
 }
 
 sync_codex_config "$REPO_ROOT/.codex/config.toml" "$HOME/.codex/config.toml"
-echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .config/herdr-app/keys.json, .config/herdr-app/themes/gruvbox.json, .omp/agent/models.yml, .orca/keybindings.json, .codex/AGENTS.md; synced .codex/config.toml)"
+echo "Symlinks created (.tmux.conf, .zshrc, .config/nvim, .config/git, .config/opencode/opencode.jsonc, .config/herdr/config.toml, .config/herdr-app/keys.json, .config/herdr-app/themes/gruvbox.json, .omp/agent/models.yml, .orca/keybindings.json, .agents; synced .codex/config.toml)"
 
 # ------------------------------------------------------------------------------
 # 3. Install Base Packages via Package Manager (APT / Homebrew)

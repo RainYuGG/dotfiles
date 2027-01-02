@@ -1,7 +1,10 @@
 .worktrees/
 .config/omp/agent/config.yml
-# Override global ~/.config/git/ignore for tracked Codex templates only
+# Keep agent-generated state out of the shared configuration.
+.agents/*
+!.agents/AGENTS.md
+!.agents/skills/
+# Override global ~/.config/git/ignore for the Codex template.
 !.codex/
 .codex/*
-!.codex/AGENTS.md
 !.codex/config.toml

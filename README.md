@@ -7,7 +7,7 @@
 - **Shell 與終端工具**：Zsh + Oh My Zsh + Powerlevel10k，整合 `fzf`、`zoxide`、`ripgrep`、`fd`、`bat`，自動處理 Ubuntu／macOS 指令差異。
 - **多工與視窗管理**：Tmux（TPM）、Herdr 與 Orca IDE，提供一致的 Pane 分割與跨 Neovim 導航操作。
 - **編輯器（Neovim）**：Lazy.nvim 管理外掛，內建 Mason + LSP、自動補全、程式碼格式化、診斷面板、摺疊（`nvim-ufo`）與檔案樹。
-- **AI Coding Agents**：自動化安裝與配置 **OpenCode**、**Oh My Pi (`omp`)** 與 **OpenAI Codex CLI (`codex`)**，集中管理模型設定、Zsh 自動補全與全域指令（含 CodeGraph MCP）。
+- **AI Coding Agents**：自動化安裝與配置 **OpenCode**、**Oh My Pi (`omp`)** 與 **OpenAI Codex CLI (`codex`)**，集中管理模型設定、Zsh 自動補全與全域指令。
 - **Git 與 Kubernetes**：整合 Git Delta 差異檢視、GitHub CLI (`gh`)、`kubectl` 自動補全，以及基於 `fzf` 的分支切換（`gco`）與 Pod 互動操作（`kgp` / `kpod` / `kcp`）。
 - **機密防外洩機制**：
   - **Git Clean Filter 自動脫敏**：本機於 `.zshrc` 填寫的 API Key（`LOCAL_SERVER_API_KEY`、`CODEX_SUB2API_API_KEY`）在 commit 時自動清空，不進入版本庫。
@@ -23,6 +23,21 @@ cd ~/dotfiles
 ./init.sh
 exec zsh
 ```
+
+## 共用 AI 指令與 Skills
+
+執行 `./init.sh --agents` 即可單獨設定 Claude Code、Codex、Antigravity CLI（`agy`）和 Oh My Pi（`omp`）。完整執行 `./init.sh` 也會建立這些連結。四個工具共用 `~/.agents/`，實體目錄在此 repo 的 [`.agents/`](.agents/)。
+
+- 修改 [`.agents/AGENTS.md`](.agents/AGENTS.md) 即可更新共用的全域指令。
+- 每個自訂 skill 放在 `~/.agents/skills/<名稱>/SKILL.md`，相關腳本與資源放在同一資料夾。各工具的內建 skills 仍由各自管理。
+- 新增或修改後，開啟新對話即可載入。若安裝時遇到既有檔案或目錄，腳本會保留原內容並提示衝突路徑。
+
+| 工具 | 全域指令入口 | 自訂 Skills 入口 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| Codex | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
+| agy | `~/.gemini/config/AGENTS.md` | `~/.agents/skills/` |
+| omp | `~/.agents/AGENTS.md` | `~/.agents/skills/` |
 
 ## macOS 快捷鍵
 
@@ -50,7 +65,8 @@ export CODEX_SUB2API_API_KEY="<your-codex-sub2api-key>"
 
 ```text
 dotfiles/
-├── .codex/              # Codex CLI 全域指令與核心設定範本
+├── .agents/             # 四個 AI 工具共用的 AGENTS.md 與 skills/
+├── .codex/              # Codex CLI 核心設定範本
 ├── .config/
 │   ├── git/             # 全域 Git 忽略規則與 Pre-Commit (Gitleaks) Hook
 │   ├── herdr/           # Herdr 終端多工器設定
