@@ -26,28 +26,14 @@ exec zsh
 
 ## macOS 快捷鍵
 
-在 repo 根目錄執行下列指令，即可單獨安裝 Karabiner-Elements 並套用快捷鍵。
+執行 `./init.sh --karabiner` 可單獨安裝 Karabiner-Elements 並套用 [karabiner.json](.config/karabiner/karabiner.json)。新環境直接複製設定檔，已有設定時用 `jq` 合併到使用中的設定檔，修改前備份到 `~/.config/karabiner/backups/`。完整執行 `./init.sh` 也包含這一步。
 
-```bash
-./init.sh --karabiner
-```
+- 一般 App 中，左右 `Ctrl` 搭配 `A / C / V / W / T / L / R / F` 會送出對應的 `⌘` 快捷鍵。終端機、Orca、Herdr 和 VS Code（含 Insiders）保留原本的 `Ctrl` 操作。
+- 在注音模式輕點左或右 `Ctrl` 會切到 ABC。在 ABC 輕點則送出 macOS 的 `Ctrl+空白` 回到上一個輸入來源，避免直接指定注音時選單已切換卻仍打出英文。若上一個是韓文，先從選單選一次注音，再輕點 `Ctrl` 切到 ABC。
+- 輕點需在 250 毫秒內單獨放開，適用於所有 App。長按、組合鍵及韓文模式下的 `Ctrl` 維持原樣。套用時會移除舊的輕點 `Shift` 切換規則。
+- 第一次使用時依照提示啟用背景服務和驅動程式，授權 **Karabiner-Core-Service** 使用「Device Control and Data Access」與「Input Monitoring」。
 
-完整執行 `./init.sh` 時也會套用相同規則。新環境會使用 [Karabiner 備份](.config/karabiner/backup/karabiner.json)（ANSI 鍵盤）。已有設定時，只在使用中的設定檔新增或更新這兩條規則。修改前會將原檔存到 `~/.config/karabiner/backups/`。
-
-- **輕點左或右 `Shift`** 可在 ABC 與注音間切換，適用於所有 App。請先在 macOS 加入這兩種輸入來源。單獨按下並在 250 毫秒內放開才會切換。長按、組合鍵、韓文輸入及 `Ctrl+空白` 維持原有操作。
-- 在一般 App 中，左右 `Ctrl` 搭配 `A / C / V / W / T / L / R` 會送出相同的 `⌘` 快捷鍵。原本的 `⌘` 快捷鍵仍可使用。
-- Terminal、iTerm2 等終端機、Orca、Herdr 和 VS Code（含 Insiders）保留原本的 `Ctrl` 操作，例如 tmux 的 `Ctrl+A` 和中斷程式的 `Ctrl+C`。排除設定適用於整個 App。
-- 首次開啟 Karabiner-Elements 時，請依提示啟用背景服務和鍵盤驅動程式，並在「隱私權與安全性」授權 **Karabiner-Core-Service** 使用「Device Control and Data Access」與「Input Monitoring」。
-
-### 選用：還原這台 Mac 的修飾鍵
-
-在 Chrome 按 `Ctrl+L` 應會選取網址列。若 macOS 又把虛擬鍵盤的 `⌘` 換成 `Option`，請先確認 Karabiner 已啟用，再執行下列指令。
-
-```bash
-./init.sh --karabiner --with-modifiers
-```
-
-這會另外套用 [ANSI 虛擬鍵盤對照表](.config/karabiner/backup/macos-virtual-keyboard.plist)，保留 `Caps Lock → 右 Ctrl`，讓 `Ctrl`、`⌘`、`Option` 各自送出原按鍵。若對照表有變，會先備份原有對照並重新連接虛擬鍵盤。輸入法快捷鍵設定維持原值，但恢復 `Ctrl` 後可能會觸發 macOS 原本的 `Ctrl+空白`。一般安裝不會改動修飾鍵。[調整前的對照表](.config/karabiner/backup/macos-virtual-keyboard-before.plist)僅供比對。
+若 macOS 在 ANSI 虛擬鍵盤上交換了 `⌘` 和 `Option`，啟用 Karabiner 後可執行 `./init.sh --karabiner --with-modifiers`。此選項備份並重設虛擬鍵盤的修飾鍵，只保留 `Caps Lock → 右 Ctrl`。恢復 `Ctrl` 後可能會觸發原本的 `Ctrl+空白` 輸入法快捷鍵。
 
 ## 設定 API Key（Secrets）
 
@@ -69,7 +55,7 @@ dotfiles/
 │   ├── git/             # 全域 Git 忽略規則與 Pre-Commit (Gitleaks) Hook
 │   ├── herdr/           # Herdr 終端多工器設定
 │   ├── herdr-app/       # Herdr App 快捷鍵與 Gruvbox 主題
-│   ├── karabiner/       # macOS 快捷鍵、Shift 切換中英及修飾鍵備份
+│   ├── karabiner/       # macOS 快捷鍵與 Ctrl 中英切換
 │   ├── nvim/            # Neovim (Lazy.nvim, LSP, 補全, 摺疊)
 │   ├── omp/             # Oh My Pi 本地模型設定
 │   └── opencode/        # OpenCode 設定

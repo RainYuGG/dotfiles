@@ -35,13 +35,68 @@ ensure_homebrew() {
     fi
 }
 
-setup_karabiner() {
-    if ! brew list --cask karabiner-elements >/dev/null 2>&1; then
-        brew install --cask karabiner-elements
+# Only the ANSI virtual keyboard should use this macOS preference.
+apply_karabiner_modifiers() {
+    local key=com.apple.keyboard.modifiermapping.1452-591-0 old xml
+    local mapping='[{"HIDKeyboardModifierMappingDst":30064771300,"HIDKeyboardModifierMappingSrc":30064771129}]' # Caps Lock -> right Control
+    if ! hidutil list --matching '{"VendorID":1452,"ProductID":591}' |
+        awk '$1 ~ /^0x/ { if (!/Karabiner /) exit 1; found=1 } END { if (!found) exit 1 }'; then
+        echo "Enable the ANSI virtual keyboard and disconnect devices sharing its IDs first." >&2
+        return 1
     fi
-    python3 "$REPO_ROOT/.config/karabiner/setup.py" "$@"
-    echo "Karabiner-Elements: open the app to finish any macOS permission prompts."
+    if old=$(defaults -currentHost read -g "$key" 2>/dev/null); then
+        old=$(printf '%s' "$old" | plutil -convert json -o - -- - | jq -Sc 'map(map_values(tonumber))')
+        [[ "$old" == "$mapping" ]] && return 0
+        jq -n --arg key "$key" --argjson old "$old" '{($key): $old}' |
+            plutil -convert xml1 -o "$1/macos-virtual-keyboard-$(date +%Y%m%d-%H%M%S)-$$.plist" -- -
+    fi
+    xml=$(printf '%s' "$mapping" | plutil -convert xml1 -o - -- -)
+    defaults -currentHost write -g "$key" "$xml"
+    launchctl kickstart -k "gui/$UID/org.pqrs.service.agent.Karabiner-Console-User-Server-v3" ||
+        echo "Restart Karabiner-Elements to load the new modifier settings."
 }
+
+setup_karabiner() (
+    local src="$REPO_ROOT/.config/karabiner/karabiner.json" dir="$HOME/.config/karabiner"
+    local dst="$dir/karabiner.json" tmp
+    brew list --cask karabiner-elements >/dev/null 2>&1 || brew install --cask karabiner-elements
+    if [[ -f "$dst" || "${1:-}" == --with-modifiers ]]; then
+        command -v jq >/dev/null || brew install jq
+    fi
+    umask 077
+    mkdir -p "$dir/backups"
+    [[ -L "$dst" ]] && dst=$(realpath "$dst")
+    tmp=$(mktemp "$dir/.karabiner.XXXXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    if [[ ! -f "$dst" ]]; then
+        cp "$src" "$tmp"
+        mv "$tmp" "$dst"
+    else
+        # Merge only the managed rules into the selected profile, preserving rule priority.
+        jq -e --slurpfile src "$src" '
+            $src[0].profiles[0] as $base |
+            if (.profiles | length) == 0 then .profiles = [$base] else
+                (.profiles | map(.selected) | index(true) // 0) as $i |
+                .profiles[$i].complex_modifications.rules |= (
+                    (. // []) | map(select(
+                        .description != "Dotfiles - Ctrl+A/C/V/W/T/L to Command" and
+                        .description != "Dotfiles - Tap either Shift to switch ABC and Zhuyin"
+                    )) |
+                    reduce $base.complex_modifications.rules[] as $rule (.;
+                        (map(.description) | index($rule.description) // length) as $j |
+                        .[$j] = $rule)
+                )
+            end' "$dst" > "$tmp"
+        if ! jq -es '.[0] == .[1]' "$dst" "$tmp" >/dev/null; then
+            cp "$dst" "$dir/backups/karabiner-$(date +%Y%m%d-%H%M%S)-$$.json"
+            mv "$tmp" "$dst"
+        fi
+    fi
+    if [[ "${1:-}" == --with-modifiers ]]; then
+        apply_karabiner_modifiers "$dir/backups"
+    fi
+    echo "Karabiner shortcuts installed. Open the app to finish any macOS permission prompts."
+)
 
 # Restore just the keyboard settings without running the rest of the installer.
 if [[ $# -gt 0 ]]; then
