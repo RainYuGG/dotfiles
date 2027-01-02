@@ -100,22 +100,13 @@
           ]
         },
         {
-          "description": "Dotfiles - Tap either Ctrl to switch ABC and Zhuyin",
+          "description": "Dotfiles - Tap either Ctrl to select the previous input source",
           "manipulators": [
             {
               "type": "basic",
               "from": {"key_code": "left_control", "modifiers": {"optional": ["caps_lock"]}},
               "to": [{"key_code": "left_control"}],
               "to_if_alone": [{"key_code": "spacebar", "modifiers": ["left_control"]}],
-              "conditions": [{"type": "input_source_if", "input_sources": [{"input_source_id": "^com\\.apple\\.keylayout\\.ABC$"}]}],
-              "parameters": {"basic.to_if_alone_timeout_milliseconds": 250}
-            },
-            {
-              "type": "basic",
-              "from": {"key_code": "left_control", "modifiers": {"optional": ["caps_lock"]}},
-              "to": [{"key_code": "left_control"}],
-              "to_if_alone": [{"select_input_source": {"input_source_id": "^com\\.apple\\.keylayout\\.ABC$"}}],
-              "conditions": [{"type": "input_source_if", "input_sources": [{"input_source_id": "^com\\.apple\\.inputmethod\\.TCIM\\.Zhuyin$"}]}],
               "parameters": {"basic.to_if_alone_timeout_milliseconds": 250}
             },
             {
@@ -123,15 +114,6 @@
               "from": {"key_code": "right_control", "modifiers": {"optional": ["caps_lock"]}},
               "to": [{"key_code": "right_control"}],
               "to_if_alone": [{"key_code": "spacebar", "modifiers": ["left_control"]}],
-              "conditions": [{"type": "input_source_if", "input_sources": [{"input_source_id": "^com\\.apple\\.keylayout\\.ABC$"}]}],
-              "parameters": {"basic.to_if_alone_timeout_milliseconds": 250}
-            },
-            {
-              "type": "basic",
-              "from": {"key_code": "right_control", "modifiers": {"optional": ["caps_lock"]}},
-              "to": [{"key_code": "right_control"}],
-              "to_if_alone": [{"select_input_source": {"input_source_id": "^com\\.apple\\.keylayout\\.ABC$"}}],
-              "conditions": [{"type": "input_source_if", "input_sources": [{"input_source_id": "^com\\.apple\\.inputmethod\\.TCIM\\.Zhuyin$"}]}],
               "parameters": {"basic.to_if_alone_timeout_milliseconds": 250}
             }
           ]

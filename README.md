@@ -31,10 +31,7 @@ exec zsh
 | 操作 | 效果 |
 | --- | --- |
 | `Ctrl` + `A / C / V / W / T / L / R / F` | 等同 `⌘` + 同一鍵，終端機、Orca、Herdr 和 VS Code 除外 |
-| 注音時輕點 `Ctrl` | 切到 ABC |
-| ABC 時輕點 `Ctrl` | 回到上一個輸入來源（同 `Ctrl+空白`） |
-
-左右 `Ctrl` 皆可。輕點指單獨按下並在 250 毫秒內放開。
+| 輕點左或右 `Ctrl`（250 毫秒內） | 回到上一個輸入來源（同 `Ctrl+空白`） |
 
 若 `⌘` 和 `Option` 對調，執行 `./init.sh --karabiner --with-modifiers` 可備份並重設 ANSI 虛擬鍵盤的修飾鍵，僅保留 `Caps Lock → 右 Ctrl`。
 
@@ -58,7 +55,7 @@ dotfiles/
 │   ├── git/             # 全域 Git 忽略規則與 Pre-Commit (Gitleaks) Hook
 │   ├── herdr/           # Herdr 終端多工器設定
 │   ├── herdr-app/       # Herdr App 快捷鍵與 Gruvbox 主題
-│   ├── karabiner/       # macOS 快捷鍵與 Ctrl 中英切換
+│   ├── karabiner/       # macOS 快捷鍵與 Ctrl 切換輸入來源
 │   ├── nvim/            # Neovim (Lazy.nvim, LSP, 補全, 摺疊)
 │   ├── omp/             # Oh My Pi 本地模型設定
 │   └── opencode/        # OpenCode 設定

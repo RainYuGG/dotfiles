@@ -80,6 +80,7 @@ setup_karabiner() (
                 .profiles[$i].complex_modifications.rules |= (
                     (. // []) | map(select(
                         .description != "Dotfiles - Ctrl+A/C/V/W/T/L to Command" and
+                        .description != "Dotfiles - Tap either Ctrl to switch ABC and Zhuyin" and
                         .description != "Dotfiles - Tap either Shift to switch ABC and Zhuyin"
                     )) |
                     reduce $base.complex_modifications.rules[] as $rule (.;
