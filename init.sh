@@ -119,6 +119,7 @@ setup_agents() {
     local shared="$HOME/.agents"
     mkdir -p "$HOME/.codex" "$HOME/.claude" "$HOME/.gemini/config"
     link_agent_path "$REPO_ROOT/.agents" "$shared"
+    mkdir -p -m 700 "$REPO_ROOT/.agents/feedback"
     link_agent_path "$shared/AGENTS.md" "$HOME/.codex/AGENTS.md"
     link_agent_path "$shared/AGENTS.md" "$HOME/.claude/CLAUDE.md"
     link_agent_path "$shared/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"

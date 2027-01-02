@@ -30,6 +30,7 @@ exec zsh
 
 - 修改 [`.agents/AGENTS.md`](.agents/AGENTS.md) 即可更新共用的全域指令。
 - 每個自訂 skill 放在 `~/.agents/skills/<名稱>/SKILL.md`，相關腳本與資源放在同一資料夾。各工具的內建 skills 仍由各自管理。
+- 使用 skill 遇到錯誤或反覆試錯時，代理可將心得追加到 `~/.agents/feedback/<名稱>.md`。回饋只留在本機，Git 會忽略這些檔案。若常重複相同步驟，代理會建議建立共用 skill。
 - 新增或修改後，開啟新對話即可載入。若安裝時遇到既有檔案或目錄，腳本會保留原內容並提示衝突路徑。
 
 | 工具 | 全域指令入口 | 自訂 Skills 入口 |
