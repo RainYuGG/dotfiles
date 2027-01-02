@@ -26,14 +26,17 @@ exec zsh
 
 ## macOS 快捷鍵
 
-執行 `./init.sh --karabiner` 可單獨安裝 Karabiner-Elements 並套用 [karabiner.json](.config/karabiner/karabiner.json)。新環境直接複製設定檔，已有設定時用 `jq` 合併到使用中的設定檔，修改前備份到 `~/.config/karabiner/backups/`。完整執行 `./init.sh` 也包含這一步。
+執行 `./init.sh --karabiner` 安裝 Karabiner-Elements 並套用[快捷鍵設定](.config/karabiner/karabiner.json)。首次開啟時依提示授權。
 
-- 一般 App 中，左右 `Ctrl` 搭配 `A / C / V / W / T / L / R / F` 會送出對應的 `⌘` 快捷鍵。終端機、Orca、Herdr 和 VS Code（含 Insiders）保留原本的 `Ctrl` 操作。
-- 在注音模式輕點左或右 `Ctrl` 會切到 ABC。在 ABC 輕點則送出 macOS 的 `Ctrl+空白` 回到上一個輸入來源，避免直接指定注音時選單已切換卻仍打出英文。若上一個是韓文，先從選單選一次注音，再輕點 `Ctrl` 切到 ABC。
-- 輕點需在 250 毫秒內單獨放開，適用於所有 App。長按、組合鍵及韓文模式下的 `Ctrl` 維持原樣。套用時會移除舊的輕點 `Shift` 切換規則。
-- 第一次使用時依照提示啟用背景服務和驅動程式，授權 **Karabiner-Core-Service** 使用「Device Control and Data Access」與「Input Monitoring」。
+| 操作 | 效果 |
+| --- | --- |
+| `Ctrl` + `A / C / V / W / T / L / R / F` | 等同 `⌘` + 同一鍵，終端機、Orca、Herdr 和 VS Code 除外 |
+| 注音時輕點 `Ctrl` | 切到 ABC |
+| ABC 時輕點 `Ctrl` | 回到上一個輸入來源（同 `Ctrl+空白`） |
 
-若 macOS 在 ANSI 虛擬鍵盤上交換了 `⌘` 和 `Option`，啟用 Karabiner 後可執行 `./init.sh --karabiner --with-modifiers`。此選項備份並重設虛擬鍵盤的修飾鍵，只保留 `Caps Lock → 右 Ctrl`。恢復 `Ctrl` 後可能會觸發原本的 `Ctrl+空白` 輸入法快捷鍵。
+左右 `Ctrl` 皆可。輕點指單獨按下並在 250 毫秒內放開。
+
+若 `⌘` 和 `Option` 對調，執行 `./init.sh --karabiner --with-modifiers` 可備份並重設 ANSI 虛擬鍵盤的修飾鍵，僅保留 `Caps Lock → 右 Ctrl`。
 
 ## 設定 API Key（Secrets）
 
