@@ -18,8 +18,8 @@ Use the single working tree assigned to this session and the exceptions below. I
 | --- | --- |
 | `~/.agents/` and all descendants | Read and write task-related files and run trusted skill scripts directly from any repository. No cross-repository handoff is required. |
 | Exact built-in skill directory supplied by the host | Read only the selected skill and its required resources. Keep scripts within the same access limits. |
-| `/bin/`, `/usr/bin/`, `/usr/local/bin/`, `/opt/homebrew/bin/` | Run named, trusted tools with their required runtime libraries. Do not browse or modify installations. |
-| Private directory returned by `mktemp -d /tmp/agent.XXXXXXXX` | Use only the directory created for this task. Remove it when done. Never list or reuse other temporary directories. |
+| `/bin/`, `/usr/bin/`, `/usr/local/bin/`, `/opt/homebrew/bin/`, `~/.local/bin/`, `~/.bun/bin/`, `~/.cargo/bin/`, `~/go/bin/` | Execute named, trusted CLI tools only. Allow installed launchers and their required runtime libraries. Never browse or modify installations. |
+| Private directory returned by `mktemp -d "${TMPDIR:-/tmp}/agent.XXXXXXXX"` | Use the host's absolute `$TMPDIR` or `/tmp`. Read and write only inside the directory created for this task. Remove it when done. Never list the parent or reuse other temporary directories. |
 
 Use the resolved target of `~/.agents/` as the shared root. Tool-specific aliases may point into it. The exception never extends to its parent, siblings, or links that lead outside it. Keep build outputs and caches in the working tree or the private task directory.
 
