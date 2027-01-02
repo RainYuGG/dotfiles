@@ -22,6 +22,43 @@ esac
 
 echo "Platform: $PLATFORM, Architecture: $DETECTED_ARCH"
 
+ensure_homebrew() {
+    if ! command -v brew >/dev/null 2>&1; then
+        if [[ -x /opt/homebrew/bin/brew ]]; then
+            eval "$(/opt/homebrew/bin/brew shellenv)"
+        elif [[ -x /usr/local/bin/brew ]]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+        else
+            echo "Homebrew not found. Please install Homebrew from https://brew.sh and rerun this script." >&2
+            exit 1
+        fi
+    fi
+}
+
+setup_karabiner() {
+    if ! brew list --cask karabiner-elements >/dev/null 2>&1; then
+        brew install --cask karabiner-elements
+    fi
+    python3 "$REPO_ROOT/.config/karabiner/setup.py" "$@"
+    echo "Karabiner-Elements: open the app to finish any macOS permission prompts."
+}
+
+# Restore just the keyboard settings without running the rest of the installer.
+if [[ $# -gt 0 ]]; then
+    if [[ "$1" != "--karabiner" || $# -gt 2 || ( $# -eq 2 && "$2" != "--with-modifiers" ) ]]; then
+        echo "Usage: ./init.sh [--karabiner [--with-modifiers]]" >&2
+        exit 2
+    fi
+    if [[ "$PLATFORM" != macos ]]; then
+        echo "Karabiner-Elements requires macOS." >&2
+        exit 1
+    fi
+    shift
+    ensure_homebrew
+    setup_karabiner "$@"
+    exit 0
+fi
+
 # Sudo Privilege Escalation & Keep-alive (Ubuntu / Linux)
 if [[ "$PLATFORM" == "ubuntu" ]]; then
     if [[ $EUID -ne 0 ]]; then
@@ -260,21 +297,14 @@ if [[ "$PLATFORM" == "ubuntu" ]]; then
         sudo ln -sf "$(which batcat)" /usr/local/bin/bat
     fi
 elif [[ "$PLATFORM" == "macos" ]]; then
-    if ! command -v brew >/dev/null 2>&1; then
-        if [[ -x /opt/homebrew/bin/brew ]]; then
-            eval "$(/opt/homebrew/bin/brew shellenv)"
-        elif [[ -x /usr/local/bin/brew ]]; then
-            eval "$(/usr/local/bin/brew shellenv)"
-        else
-            echo "Homebrew not found. Please install Homebrew from https://brew.sh and rerun this script." >&2
-            exit 1
-        fi
-    fi
+    ensure_homebrew
     echo "Installing macOS packages via Homebrew..."
     brew install \
         tmux bat universal-ctags unzip ripgrep fd thefuck cmatrix tree gh \
         neovim helm kubernetes-cli go git-delta fzf zoxide node@22 tree-sitter-cli \
         gitleaks pre-commit jq
+
+    setup_karabiner
 fi
 
 # ------------------------------------------------------------------------------
