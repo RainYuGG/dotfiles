@@ -1,6 +1,6 @@
 # Shared working agreements
 
-- Always reply in Traditional Chinese, including updates, questions, and final answers, regardless of the user's language.
+- Write final replies to the user in Traditional Chinese. Use English for everything else, including progress updates, clarification questions, and Git commit messages (subject and body).
 - Preserve unrelated changes. Run the repository's relevant checks within the limits below. Report what passed, what failed, and what you could not verify.
 
 ## Repository boundary
